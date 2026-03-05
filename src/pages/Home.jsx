@@ -1,46 +1,68 @@
+import { useState, useEffect, useRef } from 'react';
 import { useFetchCrypto } from '../hooks/useFetchCrypto';
 import { useCrypto } from '../context/CryptoContext';
-import { useLocalStorage } from '../hooks/useLocalStorage';
 import MarketChart from '../components/MarketChart';
-import { useRef } from 'react';
 
 const Home = () => {
   const { loading, error } = useFetchCrypto();
   const { coins } = useCrypto();
-  const [search, setSearch] = useLocalStorage('search', '');
-  const searchRef = useRef(null);
-  
+
+  const [search, setSearch] = useState(() => localStorage.getItem('search') || '');
+  const inputRef = useRef(null);
+
+  // Auto-focus input
   useEffect(() => {
-    searchRef.current.focus();
+    if (inputRef.current) inputRef.current.focus();
   }, []);
 
-  if (loading) return <p className="p-6">Scanning Blockchain...</p>;
-  if (error) return <p className="p-6 text-red-500">{error}</p>;
+  // Persist search in localStorage
+  useEffect(() => {
+    localStorage.setItem('search', search);
+  }, [search]);
 
+  // Filter coins based on search
   const filteredCoins = coins.filter((coin) =>
     coin.name.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
     <div className="p-6">
+      {/* Search bar is always visible */}
       <input
-        ref={searchRef}
+        ref={inputRef}
         type="text"
+        placeholder="Search coin..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search for a coin..."
-        className="p-2 mb-4 w-full rounded bg-gray-700 text-white"
+        className="mb-4 p-2 w-full rounded-lg border border-gray-600 text-black"
       />
 
-      <ul>
-        {filteredCoins.map((coin) => (
-          <li key={coin.id} className="text-white mb-2">
-            {coin.name} — ${coin.current_price}
-          </li>
-        ))}
-      </ul>
+      {/* Loading / Error */}
+      {loading && <p className="mb-4">Scanning Blockchain...</p>}
+      {error && <p className="mb-4 text-red-500">{error}</p>}
 
-      <MarketChart />
+      {/* Show coin list even if search filters nothing */}
+      {coins.length > 0 ? (
+        <>
+          <ul>
+            {filteredCoins.map((coin) => (
+              <li
+                key={coin.id}
+                className={`mb-2 ${
+                  coin.price_change_percentage_24h >= 0 ? 'text-green-400' : 'text-red-400'
+                }`}
+              >
+                {coin.name} — ${coin.current_price}
+              </li>
+            ))}
+          </ul>
+
+          {/* Line chart */}
+          <MarketChart filteredCoins={filteredCoins} />
+        </>
+      ) : (
+        !loading && <p className="text-gray-400">No coins available</p>
+      )}
     </div>
   );
 };

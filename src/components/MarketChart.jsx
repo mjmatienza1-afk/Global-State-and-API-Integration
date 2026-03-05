@@ -1,18 +1,28 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useCrypto } from '../context/CryptoContext';
+import { useState, useEffect } from 'react';
 
 const MarketChart = () => {
   const { coins } = useCrypto();
+  const [ready, setReady] = useState(false);
 
-  const chartData = coins.map((coin) => ({
+  // Delay rendering by one frame to ensure container has height
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const chartData = coins.map(coin => ({
     name: coin.symbol.toUpperCase(),
     price: coin.current_price
   }));
 
+  if (!ready) return null; // wait for layout to settle
+
   return (
-    <div className="h-80 w-full p-4 bg-gray-800 rounded-xl mt-6">
+    <div className="w-full h-96 p-4 bg-gray-800 rounded-xl mt-6 min-w-[300px]">
       <h2 className="text-white mb-4">Price Comparison (USD)</h2>
-      <ResponsiveContainer>
+      <ResponsiveContainer width="100%" height="100%" aspect={2}>
         <LineChart data={chartData}>
           <XAxis dataKey="name" stroke="#94a3b8" />
           <YAxis stroke="#94a3b8" />
